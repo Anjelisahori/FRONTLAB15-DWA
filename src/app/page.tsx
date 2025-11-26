@@ -1,58 +1,53 @@
+'use client';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Product, ApiResponse } from '@/types/product';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
 
-async function getProducts(): Promise<Product[]> {
-  try {
-    const res = await fetch(`${API_URL}/products`, {
-      cache: 'no-store',
-    });
+export default function HomePage() {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [filter, setFilter] = useState('all');
 
-    if (!res.ok) return [];
+  useEffect(() => {
+    fetch(`${API_URL}/products`)
+      .then(res => res.json())
+      .then((data: ApiResponse<Product[]>) => {
+        if (data.success) setProducts(data.data);
+      });
+  }, []);
 
-    const data: ApiResponse<Product[]> = await res.json();
-    return data.success ? data.data : [];
-  } catch (error) {
-    console.error('Error fetching products:', error);
-    return [];
-  }
-}
-
-export default async function HomePage() {
-  const products = await getProducts();
+  const displayed = filter === 'all' 
+    ? products 
+    : products.filter(p => p.CategoryId?.toString() === filter);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      <h1 className="text-3xl font-bold text-gray-900 mb-8">Productos</h1>
+    <div className="max-w-7xl mx-auto px-4 py-12">
+      <div className="flex justify-between items-center mb-8">
+        <h1 className="text-3xl font-bold">Catálogo</h1>
+        <select className="border p-2 rounded-lg bg-white" onChange={(e) => setFilter(e.target.value)}>
+          <option value="all">Todas las categorías</option>
+          <option value="1">Tecnología</option>
+          <option value="2">Ropa</option>
+          <option value="3">Hogar</option>
+        </select>
+      </div>
 
-      {products.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-lg border border-gray-200">
-          <p className="text-gray-500">No hay productos disponibles</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {products.map((product) => (
-            <Link
-              key={product.id}
-              href={`/products/${product.id}`}
-              className="bg-white border border-gray-200 rounded-lg p-6 hover:shadow-lg transition-shadow"
-            >
-              <h2 className="text-xl font-semibold text-gray-900 mb-2">
-                {product.nombre}
-              </h2>
-              <p className="text-2xl font-bold text-gray-900 mb-3">
-                S/ {product.precio}
-              </p>
-              {product.descripcion && (
-                <p className="text-gray-600 text-sm line-clamp-2">
-                  {product.descripcion}
-                </p>
-              )}
-            </Link>
-          ))}
-        </div>
-      )}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        {displayed.map((product) => (
+          <Link key={product.id} href={`/products/${product.id}`} className="group border rounded-xl overflow-hidden hover:shadow-xl transition-all bg-white">
+            <div className="h-48 bg-gray-100 flex items-center justify-center overflow-hidden">
+              {product.imageUrl ? (
+                <img src={product.imageUrl} alt={product.nombre} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+              ) : <span className="text-gray-400">Sin imagen</span>}
+            </div>
+            <div className="p-4">
+              <h2 className="font-semibold text-lg">{product.nombre}</h2>
+              <p className="text-gray-600 font-bold">S/ {product.precio}</p>
+            </div>
+          </Link>
+        ))}
+      </div>
     </div>
   );
 }

@@ -3,8 +3,8 @@ export interface Product {
   nombre: string;
   precio: number;
   descripcion?: string;
-  createdAt?: string;
-  updatedAt?: string;
+  imageUrl?: string; // Nuevo
+  CategoryId?: number; // Nuevo
 }
 
 export interface ApiResponse<T> {
